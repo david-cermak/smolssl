@@ -7,8 +7,12 @@ The archive and generated headers are produced out of tree by
 
 ```text
 prebuilt/<target>/lib/libcrypto.a
+prebuilt/<target>/lib/libssl.a      # optional; installed when the build produces it
 prebuilt/<target>/include/...
 ```
+
+`libcrypto` is always linked. Examples that need TLS can also link the imported
+`openssl_ssl` target (see `example/x509`).
 
 Non-generated OpenSSL headers are included directly from the supplied
 `impl/openssl/include` checkout. Generated artifacts are ignored by git; build

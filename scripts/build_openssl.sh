@@ -131,9 +131,15 @@ mkdir -p "${INSTALL_DIR}/lib" "${INSTALL_DIR}/include"
 rm -rf "${INSTALL_DIR}/include"
 cp -R "${BUILD_DIR}/include" "${INSTALL_DIR}/include"
 cp "${BUILD_DIR}/libcrypto.a" "${INSTALL_DIR}/lib/libcrypto.a"
+if [[ -f "${BUILD_DIR}/libssl.a" ]]; then
+    cp "${BUILD_DIR}/libssl.a" "${INSTALL_DIR}/lib/libssl.a"
+fi
 
 popd >/dev/null
 
 echo "Installed OpenSSL prebuilt for ${TARGET}:"
 echo "  ${INSTALL_DIR}/lib/libcrypto.a"
+if [[ -f "${INSTALL_DIR}/lib/libssl.a" ]]; then
+    echo "  ${INSTALL_DIR}/lib/libssl.a"
+fi
 echo "  ${INSTALL_DIR}/include"

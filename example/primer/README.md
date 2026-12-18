@@ -10,7 +10,7 @@ ESP32-P4, backed by the static `psa` provider (SHA-256 only in this slice).
 ./scripts/build_openssl.sh esp32p4
 source impl/idf/export.sh
 
-cd example
+cd example/primer
 idf.py --preview set-target esp32p4
 idf.py --preview -p /dev/ttyUSB0 flash monitor
 ```
