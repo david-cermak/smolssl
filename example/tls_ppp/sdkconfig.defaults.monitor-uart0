@@ -1,0 +1,13 @@
+# Alternate wiring: keep idf.py monitor on UART0, put PPP on UART1.
+# Needs a second USB-UART adapter on the PPP pins.
+#
+#   idf.py -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.monitor-uart0" set-target esp32p4
+#
+# Then flash/monitor on /dev/ttyUSB0 and run the host smallppp on the other
+# adapter (e.g. /dev/ttyUSB1).
+#
+CONFIG_PPP_UART_NUM=1
+CONFIG_PPP_UART_TX_PIN=10
+CONFIG_PPP_UART_RX_PIN=11
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+# CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG is not set

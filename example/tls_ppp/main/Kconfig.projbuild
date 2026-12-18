@@ -1,0 +1,43 @@
+menu "smolssl TLS over PPP"
+
+    config PPP_UART_NUM
+        int "PPP UART port number"
+        range 0 1
+        default 0
+        help
+            UART used for PPP. Default 0 is the USB-UART bridge that idf.py
+            flash uses. With that choice, run the host smallppp on the same
+            /dev/ttyUSB* after flashing (do not leave idf.py monitor attached).
+
+    config PPP_UART_TX_PIN
+        int "PPP UART TX pin"
+        range 0 56
+        default 37 if PPP_UART_NUM = 0
+        default 10
+        help
+            ESP32-P4 UART0 default TX is GPIO37.
+
+    config PPP_UART_RX_PIN
+        int "PPP UART RX pin"
+        range 0 56
+        default 38 if PPP_UART_NUM = 0
+        default 11
+        help
+            ESP32-P4 UART0 default RX is GPIO38.
+
+    config PPP_UART_BAUD_RATE
+        int "PPP UART baud rate"
+        range 9600 3000000
+        default 115200
+
+    config PPP_MTU
+        int "PPP IPv4 MTU"
+        range 576 1500
+        default 1500
+
+    config PPP_TLS_SERVER_PORT
+        int "TLS server TCP port"
+        range 1 65535
+        default 4433
+
+endmenu
