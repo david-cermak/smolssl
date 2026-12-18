@@ -6,6 +6,7 @@ idf_component_register(
         "src/keymgmt_ec.c"
         "src/ecdsa_sig_codec.c"
         "src/signature_ecdsa.c"
+        "src/smolssl_pkey.c"
     INCLUDE_DIRS "include"
     REQUIRES openssl_prebuilt
     PRIV_REQUIRES mbedtls

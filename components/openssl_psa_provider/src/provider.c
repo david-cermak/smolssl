@@ -71,11 +71,11 @@ static int psa_provider_get_params(void *provctx, OSSL_PARAM params[])
         return 0;
 
     p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_VERSION);
-    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "0.2.0"))
+    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "0.3.0"))
         return 0;
 
     p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_BUILDINFO);
-    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "smolssl PSA provider 0.2.0"))
+    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "smolssl PSA provider 0.3.0"))
         return 0;
 
     p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_STATUS);

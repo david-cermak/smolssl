@@ -7,15 +7,17 @@ OpenSSL libcrypto for bare-metal and embedded systems, powered by PSA Crypto.
 - Upstream OpenSSL `libcrypto` is built statically out of tree from the supplied
   `impl/openssl` checkout. No OpenSSL or ESP-IDF sources are modified.
 - A static, built-in OpenSSL provider named `psa` exposes **SHA-256** and
-  **ECDSA P-256** (sign/verify, DER ↔ PSA `r‖s`) backed by ESP-IDF PSA Crypto.
+  **ECDSA P-256** (sign/verify, DER ↔ PSA `r‖s`) with **opaque PSA key ids**
+  (non-exportable private keys / `smolssl_ec_pkey_from_psa_id()`) backed by
+  ESP-IDF PSA Crypto.
 - The provider is registered with `OSSL_PROVIDER_add_builtin()` and loaded with
   `OSSL_PROVIDER_load()`. No dynamic modules, provider config files, or
   filesystem access are required.
 - Loading the `psa` provider disables OpenSSL's automatic fallback to the
   default provider for digests that only PSA advertises.
-- Validated on ESP-IDF `linux` and on **ESP32-P4 rev v1.0** hardware
-  (`RESULT: PASS (46 tests)`), including `X509_verify` via PSA and negative
-  tamper checks. See `docs/measurements.md`.
+-   Validated on ESP-IDF `linux` (`RESULT: PASS (60 tests)`), including
+  `X509_verify` via PSA, opaque non-exportable key ids, and negative tamper
+  checks. See `docs/measurements.md`.
 - Examples under `example/` cover UART primer, X.509/TLS memory, and TLS-over-PPP.
 
 ## Build and test
