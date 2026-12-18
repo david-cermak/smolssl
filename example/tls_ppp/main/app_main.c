@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include <openssl/err.h>
+#include <openssl/evp.h>
 #include <openssl/provider.h>
 #include <psa/crypto.h>
 
@@ -57,7 +58,18 @@ static int init_openssl(void)
         return -1;
     }
 
-    ESP_LOGI(TAG, "Providers loaded: psa + default");
+    /*
+     * Prefer PSA for algorithms the provider implements (SHA-256, AES-GCM,
+     * ECDH, ECDSA/EC keymgmt, HMAC). Default remains available as fallback
+     * for anything PSA does not cover (e.g. PEM decoders, SHA-384).
+     */
+    if (EVP_set_default_properties(NULL, "?provider=psa") != 1) {
+        ESP_LOGE(TAG, "EVP_set_default_properties(?provider=psa) failed");
+        log_openssl_errors("set_default_properties");
+        return -1;
+    }
+
+    ESP_LOGI(TAG, "Providers loaded: psa (preferred) + default");
     return 0;
 }
 

@@ -7,6 +7,9 @@ idf_component_register(
         "src/ecdsa_sig_codec.c"
         "src/signature_ecdsa.c"
         "src/smolssl_pkey.c"
+        "src/cipher_aes_gcm.c"
+        "src/keyexch_ecdh.c"
+        "src/mac_hmac.c"
     INCLUDE_DIRS "include"
     REQUIRES openssl_prebuilt
     PRIV_REQUIRES mbedtls

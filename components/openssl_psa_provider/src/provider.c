@@ -9,6 +9,10 @@
 extern const OSSL_DISPATCH psa_sha256_functions[];
 extern const OSSL_DISPATCH psa_ec_keymgmt_functions[];
 extern const OSSL_DISPATCH psa_ecdsa_signature_functions[];
+extern const OSSL_DISPATCH psa_ecdh_functions[];
+extern const OSSL_DISPATCH psa_aes128_gcm_functions[];
+extern const OSSL_DISPATCH psa_aes256_gcm_functions[];
+extern const OSSL_DISPATCH psa_hmac_sha256_functions[];
 
 static const OSSL_ALGORITHM psa_digests[] = {
 #if defined(PSA_WANT_ALG_SHA_256) && !defined(SMOLSSL_FORCE_NO_SHA256)
@@ -23,7 +27,8 @@ static const OSSL_ALGORITHM psa_digests[] = {
 };
 
 static const OSSL_ALGORITHM psa_keymgmt[] = {
-#if defined(PSA_WANT_ALG_ECDSA) && defined(PSA_WANT_ECC_SECP_R1_256)
+#if defined(PSA_WANT_ECC_SECP_R1_256) \
+    && (defined(PSA_WANT_ALG_ECDSA) || defined(PSA_WANT_ALG_ECDH))
     {
         "EC:id-ecPublicKey:1.2.840.10045.2.1",
         "provider=psa",
@@ -41,6 +46,48 @@ static const OSSL_ALGORITHM psa_signatures[] = {
         "provider=psa",
         psa_ecdsa_signature_functions,
         "PSA-backed ECDSA (P-256, SHA-256)"
+    },
+#endif
+    { NULL, NULL, NULL, NULL }
+};
+
+static const OSSL_ALGORITHM psa_keyexch[] = {
+#if defined(PSA_WANT_ALG_ECDH) && defined(PSA_WANT_ECC_SECP_R1_256)
+    {
+        "ECDH",
+        "provider=psa",
+        psa_ecdh_functions,
+        "PSA-backed ECDH (P-256)"
+    },
+#endif
+    { NULL, NULL, NULL, NULL }
+};
+
+static const OSSL_ALGORITHM psa_ciphers[] = {
+#if defined(PSA_WANT_ALG_GCM) && defined(PSA_WANT_KEY_TYPE_AES)
+    {
+        "AES-128-GCM:id-aes128-GCM:2.16.840.1.101.3.4.1.6",
+        "provider=psa",
+        psa_aes128_gcm_functions,
+        "PSA-backed AES-128-GCM"
+    },
+    {
+        "AES-256-GCM:id-aes256-GCM:2.16.840.1.101.3.4.1.46",
+        "provider=psa",
+        psa_aes256_gcm_functions,
+        "PSA-backed AES-256-GCM"
+    },
+#endif
+    { NULL, NULL, NULL, NULL }
+};
+
+static const OSSL_ALGORITHM psa_macs[] = {
+#if defined(PSA_WANT_ALG_HMAC) && defined(PSA_WANT_ALG_SHA_256)
+    {
+        "HMAC",
+        "provider=psa",
+        psa_hmac_sha256_functions,
+        "PSA-backed HMAC-SHA-256"
     },
 #endif
     { NULL, NULL, NULL, NULL }
@@ -71,11 +118,11 @@ static int psa_provider_get_params(void *provctx, OSSL_PARAM params[])
         return 0;
 
     p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_VERSION);
-    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "0.3.0"))
+    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "0.4.0"))
         return 0;
 
     p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_BUILDINFO);
-    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "smolssl PSA provider 0.3.0"))
+    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "smolssl PSA provider 0.4.0"))
         return 0;
 
     p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_STATUS);
@@ -105,6 +152,18 @@ static const OSSL_ALGORITHM *psa_provider_query(void *provctx,
         if (psa_signatures[0].algorithm_names == NULL)
             return NULL;
         return psa_signatures;
+    case OSSL_OP_KEYEXCH:
+        if (psa_keyexch[0].algorithm_names == NULL)
+            return NULL;
+        return psa_keyexch;
+    case OSSL_OP_CIPHER:
+        if (psa_ciphers[0].algorithm_names == NULL)
+            return NULL;
+        return psa_ciphers;
+    case OSSL_OP_MAC:
+        if (psa_macs[0].algorithm_names == NULL)
+            return NULL;
+        return psa_macs;
     default:
         return NULL;
     }

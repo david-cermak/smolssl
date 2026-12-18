@@ -5,6 +5,11 @@ network path being **PPP over the USB-UART** (no Ethernet / Wi-Fi). Host side
 uses the same **smolppp** stack as `ext/zigbee-remote/zb_rpc_client` because
 `pppd` does not work well on WSL2.
 
+Crypto: both the `psa` and `default` providers are loaded; default properties
+are `?provider=psa` so TLS prefers PSA for SHA-256, AES-GCM (incl. TLS AAD),
+ECDH ephemeral P-256 keygen, and HMAC when the PSA provider implements them.
+PEM cert/key decoding still uses the default provider.
+
 ## Topology
 
 ```text

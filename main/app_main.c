@@ -72,6 +72,7 @@ void record_test(const char *name, int ok)
 }
 
 void test_ecdsa_psa(void);
+void test_tls_psa(void);
 
 #define CHECK(cond, name) record_test((name), (cond) != 0)
 
@@ -352,6 +353,7 @@ void app_main(void)
     test_digest_kat();
     test_digest_incremental_and_copy();
     test_ecdsa_psa();
+    test_tls_psa();
 #endif
 
 #ifndef CONFIG_IDF_TARGET_LINUX

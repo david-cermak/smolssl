@@ -12,7 +12,9 @@ extern const OSSL_DISPATCH psa_ec_keymgmt_functions[];
 
 typedef struct {
     int selection;
-    int purpose_ecdh; /* 0 = ECDSA (default), 1 = ECDH */
+    /* Default ECDH so TLS ephemeral P-256 keygen works via provider=psa.
+     * Pass psa-purpose=ecdsa for signing keypairs. */
+    int purpose_ecdh;
 } ec_gen_ctx;
 
 static int group_is_p256(const char *name)
@@ -370,6 +372,7 @@ static void *ec_gen_init(void *provctx, int selection, const OSSL_PARAM params[]
         return NULL;
     }
     gctx->selection = selection;
+    gctx->purpose_ecdh = 1; /* TLS-friendly default */
 
     if (params != NULL) {
         p = OSSL_PARAM_locate_const(params, OSSL_PKEY_PARAM_GROUP_NAME);
@@ -386,9 +389,11 @@ static void *ec_gen_init(void *provctx, int selection, const OSSL_PARAM params[]
                 OPENSSL_free(gctx);
                 return NULL;
             }
-            if (purpose != NULL && strcmp(purpose, "ecdh") == 0) {
+            if (purpose != NULL && strcmp(purpose, "ecdsa") == 0) {
+                gctx->purpose_ecdh = 0;
+            } else if (purpose != NULL && strcmp(purpose, "ecdh") == 0) {
                 gctx->purpose_ecdh = 1;
-            } else if (purpose != NULL && strcmp(purpose, "ecdsa") != 0) {
+            } else if (purpose != NULL) {
                 OPENSSL_free(gctx);
                 return NULL;
             }

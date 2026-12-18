@@ -445,22 +445,24 @@ At the end of each phase, update:
 - [x] Phase 2: Statically registered provider with PSA-backed SHA-256 (Linux 33 tests; P4 33 tests; `SMOLSSL_FORCE_NO_SHA256` negative check)
 - [x] Phase 3A: PSA-backed ECDSA signature operations (P-256; DER ↔ r‖s; sign+verify)
 - [x] Phase 3B: PSA-backed opaque key management (non-exportable key ids)
-- [ ] Phase 4: Additional primitives selected by use case
+- [x] Phase 4: AES-GCM, ECDH, HMAC-SHA256 via PSA (TLS-oriented)
 - [x] Phase 5: OpenSSL X.509 parsing and PSA-backed certificate signature verification
 - [x] Measurements and reproducible documentation (MCU heap/stack/timing recorded; HW-accel attribution still indirect)
 
 ### Current PoC slice status (2026-12-18)
 
-- Linux: `RESULT: PASS (60 tests)` after Phase 3B (SHA-256 + ECDSA + X.509 +
-  opaque PSA key ids / non-exportable keygen + export refused).
+- Linux: `RESULT: PASS (74 tests)` after Phase 3B+4 (SHA-256, ECDSA, X.509,
+  opaque keys, AES-GCM, ECDH, HMAC-SHA256).
 - Negative capability: `./scripts/check_sha256_disabled.sh` → provider stops
   advertising SHA-256 (`RESULT: PASS (13 tests)`).
 - On P4 rev v1.0, PSA ECDSA uses software (driver logs that the ECDSA
   peripheral is unsupported on this revision).
-- Exploratory extras: `libssl`, in-memory TLS, TLS-over-PPP — transport PoCs.
+- TLS-over-PPP prefers `?provider=psa` for algorithms the PSA provider
+  implements (AES-GCM TLS AAD mode, ECDH ephemeral keygen default, SHA-256,
+  HMAC); default provider remains loaded for PEM/decoders and gaps.
 - Opaque keys: `smolssl_ec_pkey_from_psa_id()`, `psa-key-id` / `psa-purpose`
   params; private material never exported from the provider.
-- Next: Phase 4 AEAD/ECDH/HMAC as TLS needs them.
+- Next: deepen TLS key import into opaque PSA ids; optional HKDF/RAND provider.
 
 ## Definition of success for the initial proof of concept
 
