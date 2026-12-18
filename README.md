@@ -14,7 +14,10 @@ OpenSSL libcrypto for bare-metal and embedded systems, powered by PSA Crypto.
 - Loading the `psa` provider disables OpenSSL's automatic fallback to the
   default provider. Tests check that the default provider is not activated and
   that unsupported digests do not silently fall back to it.
-- The X.509/DER and delegated-signature milestone is not implemented yet.
+- Validated on ESP-IDF `linux` and on **ESP32-P4 rev v1.0** hardware
+  (`RESULT: PASS (33 tests)`). See `docs/measurements.md`.
+- X.509 parse + in-memory / PPP TLS demos live under `example/`; certificate
+  **signature** verification via PSA (ECDSA) is the next milestone (Phase 3A).
 
 SHA-256 is the only provider algorithm in this slice. It is tested through both
 direct PSA calls and OpenSSL EVP fetches, including one-shot, incremental,
@@ -35,28 +38,36 @@ idf.py --preview build
 ./build/smolssl.elf
 ```
 
-Expected result: all 33 tests pass and the process exits with status 0. The
-Linux target uses software PSA Crypto and the host libc, so it validates
-provider behavior and API integration, not MCU resource usage or hardware
-acceleration.
+Expected result: all 33 tests pass and the process exits with status 0.
 
-### ESP32-P4 target (build-only so far)
+Disabled-SHA-256 negative check (provider must not advertise the digest):
+
+```sh
+./scripts/check_sha256_disabled.sh
+```
+
+### ESP32-P4 target
 
 ```sh
 ./scripts/build_openssl.sh esp32p4
 source impl/idf/export.sh
 idf.py --preview -B build-p4 set-target esp32p4
 idf.py --preview -B build-p4 build
+idf.py --preview -B build-p4 -p /dev/ttyUSB0 flash monitor
 ```
 
-This builds and links `build-p4/smolssl.bin`. The final MCU target has not been
-selected yet, and no physical device was available to run the image. The script
-also contains an `esp32s3` target mapping for later target selection.
+### Examples
+
+| Path | What it shows |
+| --- | --- |
+| `example/primer` | OpenSSL console over UART |
+| `example/x509` | Cert/key parse + in-memory TLS (needs PSRAM) |
+| `example/tls_ppp` | TLS over PPP on the USB-UART (host smolppp) |
 
 ### Layout
 
-- `components/openssl_prebuilt/`: imports target-specific `libcrypto.a` and
-  generated headers.
+- `components/openssl_prebuilt/`: imports target-specific `libcrypto.a` / `libssl.a`
+  and generated headers.
 - `components/openssl_psa_provider/`: statically registered `psa` provider and
   PSA-backed SHA-256 digest dispatch.
 - `main/`: provider setup, KAT and negative tests, and embedded compatibility

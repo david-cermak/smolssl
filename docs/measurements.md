@@ -1,11 +1,11 @@
 # Measurements
 
-Status: first proof-of-concept slice implemented and functionally validated on
-the ESP-IDF `linux` target. The ESP32-P4 application cross-build and link also
-succeed. No ESP32 hardware was available, so MCU runtime, heap, stack, timing,
-hardware-acceleration, and RNG behavior remain unmeasured.
+Status: first proof-of-concept slice (PSA SHA-256 provider) validated on the
+ESP-IDF `linux` target **and** on ESP32-P4 rev v1.0 hardware. Heap, stack, and
+digest timing recorded below. Hardware SHA acceleration attribution is still
+indirect (timing only).
 
-Date: 2026-12-18
+Date: 2026-12-18 (MCU runtime added)
 
 ## Current proof-of-concept slice (2026-12-18)
 
@@ -82,7 +82,7 @@ The Linux executable is 5,512,152 B (ELF with debug info). These results validat
 provider logic and OpenSSL integration on a host simulation; they do not
 measure MCU memory, timing, or hardware acceleration.
 
-### ESP32-P4 build-only result
+### ESP32-P4 hardware result (rev v1.0)
 
 Commands:
 
@@ -91,25 +91,27 @@ Commands:
 source impl/idf/export.sh
 idf.py --preview -B build-p4 set-target esp32p4
 idf.py --preview -B build-p4 build
+idf.py --preview -B build-p4 -p /dev/ttyUSB0 flash
+# capture UART0 console through RESULT line
 ```
 
-Result: configure, compile, link, and image generation succeed. No hardware run
-has been performed.
+Result: `RESULT: PASS (33 tests)` on device.
 
 | Metric | Value |
 | --- | ---: |
-| `smolssl.bin` | 1,744,480 B (`0x1a9e60`) |
-| `smolssl.elf` | 8,330,788 B |
-| Bootloader binary | 22,848 B (`0x5940`), 1,728 B free in its slot |
-| Factory app partition | 3,145,728 B (3 MB) |
-| Free space in factory partition | 1,401,248 B (`0x1561a0`, 45%) |
-| Flash used (`idf.py size`) | 1,490,682 B |
-| `.text` in flash | 1,100,750 B |
-| `.rodata` | 389,600 B |
-| DIRAM used | 264,620 B (45.5% of 581,568 B) |
-| DIRAM remaining | 316,948 B |
-| HP core RAM used | 612 B of 8,192 B |
-| LP RAM used | 24 B of 32,768 B |
+| `smolssl.bin` | 1,768,560 B (partition 3 MB, ~44% free) |
+| Flash used (`idf.py size`) | 1,514,232 B |
+| `.text` in flash | 1,123,940 B |
+| `.rodata` | 389,952 B |
+| DIRAM used | 265,582 B (46.4% of 572,368 B) |
+| DIRAM remaining | 306,786 B |
+| Free heap at boot | 409,720 B (largest block 294,912 B) |
+| Free heap after tests | 369,484 B (largest 253,952 B) |
+| Min-ever free heap | 346,188 B |
+| Main task stack HWM after tests | 1,900 words |
+| 100× EVP SHA-256("abc") via `provider=psa` | 4,267 µs total (~42 µs avg) |
+
+Chip: ESP32-P4 rev v1.0 @ 360 MHz, GD SPI flash, console UART0.
 
 Per-archive contributions from `idf.py size-components`:
 
@@ -124,20 +126,24 @@ DIRAM cost is currently upstream OpenSSL code rather than the PSA provider or
 test application. The APP partition has 45% free space, and P4 DIRAM has
 316,948 B remaining in this build-only configuration.
 
+### Disabled-SHA-256 negative check
+
+```sh
+./scripts/check_sha256_disabled.sh
+```
+
+Builds the linux target with `-DSMOLSSL_FORCE_NO_SHA256=ON`. Expected:
+`PASS: SHA2-256 absent when SMOLSSL_FORCE_NO_SHA256 is set` and
+`RESULT: PASS (13 tests)`. Direct PSA SHA-256 still works; only the OpenSSL
+provider stops advertising the digest.
+
 ### Not measured / caveats
 
-The following remain unproven until hardware is attached and the target is
-selected:
-
-- actual boot and execution of the ESP32-P4 image,
-- heap before/after initialization and peak heap during digest operations,
-- stack high-water marks,
-- execution time, cycles, and hardware SHA acceleration evidence,
-- RNG/entropy behavior,
-- flash/PSRAM behavior under sustained operations,
-- PSA failure injection or mocked PSA error paths inside the provider,
-- a build/runtime check with PSA SHA-256 capability disabled at configuration
-  time (the provider advertises SHA-256 only under `PSA_WANT_ALG_SHA_256`).
+- Explicit proof that SHA uses hardware acceleration vs software PSA (timing
+  only; no driver trace).
+- RNG/entropy path beyond `psa_crypto_init` success.
+- PSA failure injection / mocked error paths inside the provider.
+- Sustained flash/PSRAM stress (main suite does not enable SPIRAM).
 
 Do not compare the Linux target's host performance with MCU performance.
 

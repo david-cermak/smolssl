@@ -15,7 +15,26 @@
 #include "esp_log.h"
 #include "psa_provider.h"
 
+#ifndef CONFIG_IDF_TARGET_LINUX
+#include "esp_heap_caps.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#endif
+
 static const char *TAG = "smolssl";
+
+#ifndef CONFIG_IDF_TARGET_LINUX
+static void log_mem(const char *label)
+{
+    ESP_LOGI(TAG, "MEM %s: free=%lu largest=%lu min_ever=%lu stack_hwm=%u",
+             label,
+             (unsigned long)esp_get_free_heap_size(),
+             (unsigned long)heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT),
+             (unsigned long)esp_get_minimum_free_heap_size(),
+             (unsigned)uxTaskGetStackHighWaterMark(NULL));
+}
+#endif
 
 static const unsigned char kSha256Abc[32] = {
     0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea,
@@ -136,6 +155,14 @@ static void test_provider_setup(void)
         EVP_MD_free(md);
     ERR_clear_error();
 
+#ifdef SMOLSSL_FORCE_NO_SHA256
+    md = EVP_MD_fetch(NULL, "SHA2-256", "provider=psa");
+    CHECK(md == NULL, "SHA2-256 absent when SMOLSSL_FORCE_NO_SHA256 is set");
+    if (md != NULL)
+        EVP_MD_free(md);
+    ERR_clear_error();
+    (void)provider;
+#else
     md = EVP_MD_fetch(NULL, "SHA2-256", "provider=psa");
     CHECK(md != NULL, "fetch SHA2-256 with provider=psa");
     if (md == NULL) {
@@ -167,6 +194,7 @@ static void test_provider_setup(void)
     }
 
     EVP_MD_free(md);
+#endif
     /* Keep the provider loaded for the remaining tests. */
     (void)psa_provider;
 }
@@ -302,12 +330,51 @@ static void test_native_psa_kat(void)
 
 void app_main(void)
 {
+#ifndef CONFIG_IDF_TARGET_LINUX
+    int64_t t0;
+    int64_t t1;
+    unsigned char out[32];
+    unsigned int out_len = 0;
+    EVP_MD *md;
+#endif
+
     OPENSSL_init_crypto(OPENSSL_INIT_NO_LOAD_CONFIG, NULL);
+
+#ifndef CONFIG_IDF_TARGET_LINUX
+    log_mem("boot");
+#endif
 
     test_native_psa_kat();
     test_provider_setup();
+#ifndef SMOLSSL_FORCE_NO_SHA256
     test_digest_kat();
     test_digest_incremental_and_copy();
+#endif
+
+#ifndef CONFIG_IDF_TARGET_LINUX
+    log_mem("after_tests");
+#ifndef SMOLSSL_FORCE_NO_SHA256
+    md = EVP_MD_fetch(NULL, "SHA2-256", "provider=psa");
+    if (md != NULL) {
+        t0 = esp_timer_get_time();
+        for (int i = 0; i < 100; ++i) {
+            out_len = 0;
+            (void)EVP_Digest("abc", 3, out, &out_len, md, NULL);
+        }
+        t1 = esp_timer_get_time();
+        ESP_LOGI(TAG, "TIMING: 100x EVP SHA-256(abc) via psa = %lld us (avg %lld us)",
+                 (long long)(t1 - t0), (long long)((t1 - t0) / 100));
+        EVP_MD_free(md);
+    }
+    log_mem("after_timing");
+#else
+    (void)t0;
+    (void)t1;
+    (void)out;
+    (void)out_len;
+    (void)md;
+#endif
+#endif
 
     if (tests_failed == 0) {
         ESP_LOGI(TAG, "RESULT: PASS (%d tests)", tests_run);

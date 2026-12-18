@@ -9,7 +9,7 @@
 extern const OSSL_DISPATCH psa_sha256_functions[];
 
 static const OSSL_ALGORITHM psa_digests[] = {
-#if defined(PSA_WANT_ALG_SHA_256)
+#if defined(PSA_WANT_ALG_SHA_256) && !defined(SMOLSSL_FORCE_NO_SHA256)
     {
         "SHA2-256:SHA-256:SHA256:2.16.840.1.101.3.4.2.1",
         "provider=psa",
@@ -69,11 +69,12 @@ static const OSSL_ALGORITHM *psa_provider_query(void *provctx,
      * per-operation query results. */
     *no_store = 0;
 
-    if (operation_id != OSSL_OP_DIGEST)
-        return NULL;
-    if (psa_digests[0].algorithm_names == NULL)
-        return NULL;
-    return psa_digests;
+    if (operation_id == OSSL_OP_DIGEST) {
+        if (psa_digests[0].algorithm_names == NULL)
+            return NULL;
+        return psa_digests;
+    }
+    return NULL;
 }
 
 static const OSSL_DISPATCH psa_provider_dispatch[] = {

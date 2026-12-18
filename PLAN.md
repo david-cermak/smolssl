@@ -439,28 +439,27 @@ At the end of each phase, update:
 
 ## Initial status checklist
 
-- [ ] Phase 0: ESP-IDF baseline and native PSA smoke test (native PSA SHA-256 smoke test passes on the Linux target; MCU runtime pending)
+- [x] Phase 0: ESP-IDF baseline and native PSA smoke test (Linux + ESP32-P4)
 - [x] Reconnaissance: OpenSSL / ESP-IDF / TF-PSA versions and build constraints
-- [ ] Phase 1: Static upstream OpenSSL `libcrypto` linked into firmware (static build and link verified for Linux and ESP32-P4; MCU boot/runtime pending)
-- [ ] Phase 2: Statically registered provider with PSA-backed SHA-256 (implemented and validated on the Linux target with 33 passing tests; MCU runtime and disabled-capability negative build pending)
+- [x] Phase 1: Static upstream OpenSSL `libcrypto` linked into firmware (Linux + ESP32-P4)
+- [x] Phase 2: Statically registered provider with PSA-backed SHA-256 (Linux 33 tests; P4 33 tests; `SMOLSSL_FORCE_NO_SHA256` negative check)
 - [ ] Phase 3A: PSA-backed ECDSA signature operations
 - [ ] Phase 3B: PSA-backed opaque key management
 - [ ] Phase 4: Additional primitives selected by use case
-- [ ] Phase 5: OpenSSL X.509 parsing and PSA-backed certificate signature verification
-- [ ] Measurements and reproducible documentation
+- [ ] Phase 5: OpenSSL X.509 parsing and PSA-backed certificate signature verification (parse done in `example/x509`; PSA verify pending 3A)
+- [x] Measurements and reproducible documentation (MCU heap/stack/timing recorded; HW-accel attribution still indirect)
 
 ### Current PoC slice status (2026-12-18)
 
-- Linux target build and runtime: `RESULT: PASS (33 tests)`, exit 0.
-- ESP32-P4 build-only: `smolssl.bin` is 1,744,480 B and fits the 3 MB factory
-  partition with 45% free. See `docs/measurements.md`.
-- The static provider implements SHA-256 through `psa_hash_*`, is registered
-  via `OSSL_PROVIDER_add_builtin()`, and loading it prevents default-provider
-  fallback in the tested flow.
-- Remaining before MCU-phase acceptance: attach hardware, run the same tests on
-  the selected target, collect heap/stack/timing/hardware-acceleration
-  measurements, test a build with PSA SHA-256 disabled, and add failure
-  injection for PSA error paths.
+- Linux target: `RESULT: PASS (33 tests)`, exit 0.
+- ESP32-P4 rev v1.0: `RESULT: PASS (33 tests)`; ~42 µs/avg EVP SHA-256 via PSA;
+  see `docs/measurements.md`.
+- Negative capability: `./scripts/check_sha256_disabled.sh` → provider stops
+  advertising SHA-256 (`RESULT: PASS (13 tests)`).
+- Exploratory extras (beyond original non-goals): `libssl`, in-memory TLS, and
+  TLS-over-PPP UART examples — transport PoCs; crypto still largely default
+  provider except SHA-256.
+- Next: Phase 3A ECDSA verify through PSA (unlocks true Phase 5 cert verify).
 
 ## Definition of success for the initial proof of concept
 
