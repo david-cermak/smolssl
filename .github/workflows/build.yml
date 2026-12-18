@@ -31,5 +31,29 @@ jobs:
         run: |
           . ${IDF_PATH}/export.sh
           ./scripts/build_openssl.sh esp32p4
+
+          echo "::group::main firmware"
           idf.py --preview set-target esp32p4
           idf.py --preview build
+          echo "::endgroup::"
+
+          for example in primer x509 tls_ppp; do
+            echo "::group::example/${example}"
+            (
+              cd "example/${example}"
+              idf.py --preview set-target esp32p4
+              idf.py --preview build
+            )
+            echo "::endgroup::"
+          done
+
+          echo "::group::example/tls_ppp host (smolppp TLS client)"
+          apt-get update -qq
+          apt-get install -y -qq libssl-dev
+          (
+            cd example/tls_ppp/host
+            . ./export.sh
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+            cmake --build build -j"$(nproc)"
+          )
+          echo "::endgroup::"
