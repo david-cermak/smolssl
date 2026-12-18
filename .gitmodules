@@ -1,0 +1,6 @@
+[submodule "impl/openssl"]
+	path = impl/openssl
+	url = https://github.com/openssl/openssl.git
+[submodule "impl/idf"]
+	path = impl/idf
+	url = https://github.com/espressif/esp-idf.git

@@ -53,3 +53,12 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# ESP-IDF build outputs and configuration
+build/
+build-*/
+sdkconfig
+sdkconfig.old
+
+# Out-of-tree OpenSSL build trees
+build_openssl/

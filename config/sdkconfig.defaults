@@ -1,0 +1,5 @@
+# Hardware-target defaults. Settings that do not exist for the linux target are
+# harmless because ESP-IDF ignores unknown defaults for the selected target.
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="config/partitions.csv"
