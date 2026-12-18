@@ -28,10 +28,11 @@ case "${TARGET}" in
     esp32p4)
         OPENSSL_TARGET="linux-generic32"
         CROSS_PREFIX="riscv32-esp-elf-"
-        # Match the ESP-IDF ESP32-P4 target flags, including picolibc headers
-        # and ABI, so the archive is compatible with the target link.
+        # Match ESP-IDF ESP32-P4 rev <3.0 (CONFIG_ESP32P4_SELECTS_REV_LESS_V3):
+        # rv32imafc + xespv2p1, no Zba/Zbb (b), no zcb/zcmt. Newer >=3.0 silicon
+        # uses rv32imafcb_..._zcb_zcmt_..._xespv2p2 instead.
         EXTRA_CFLAGS=(
-            "-march=rv32imafcb_zicsr_zifencei_zcb_zcmt_xesploop_xespv2p2"
+            "-march=rv32imafc_zicsr_zifencei_xesploop_xespv2p1"
             "-mabi=ilp32f"
             "-mtune=esp32p4"
             "-specs=picolibc.specs"
