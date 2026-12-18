@@ -60,7 +60,7 @@ static const unsigned char kSha256Empty[32] = {
 static int tests_run;
 static int tests_failed;
 
-static void record_test(const char *name, int ok)
+void record_test(const char *name, int ok)
 {
     tests_run++;
     if (ok) {
@@ -70,6 +70,8 @@ static void record_test(const char *name, int ok)
         ESP_LOGE(TAG, "FAIL: %s", name);
     }
 }
+
+void test_ecdsa_psa(void);
 
 #define CHECK(cond, name) record_test((name), (cond) != 0)
 
@@ -349,6 +351,7 @@ void app_main(void)
 #ifndef SMOLSSL_FORCE_NO_SHA256
     test_digest_kat();
     test_digest_incremental_and_copy();
+    test_ecdsa_psa();
 #endif
 
 #ifndef CONFIG_IDF_TARGET_LINUX

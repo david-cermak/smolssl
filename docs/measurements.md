@@ -95,7 +95,9 @@ idf.py --preview -B build-p4 -p /dev/ttyUSB0 flash
 # capture UART0 console through RESULT line
 ```
 
-Result: `RESULT: PASS (33 tests)` on device.
+Result (Phase 2): `RESULT: PASS (33 tests)` on device for SHA-256 provider
+suite. After Phase 3A ECDSA: `RESULT: PASS (46 tests)` including
+`X509_verify` via PSA (software ECDSA on rev v1.0; peripheral unsupported).
 
 | Metric | Value |
 | --- | ---: |

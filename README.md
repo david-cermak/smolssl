@@ -6,22 +6,17 @@ OpenSSL libcrypto for bare-metal and embedded systems, powered by PSA Crypto.
 
 - Upstream OpenSSL `libcrypto` is built statically out of tree from the supplied
   `impl/openssl` checkout. No OpenSSL or ESP-IDF sources are modified.
-- A static, built-in OpenSSL provider named `psa` exposes SHA-256 backed by
-  ESP-IDF's native TF-PSA-Crypto / PSA Crypto implementation.
+- A static, built-in OpenSSL provider named `psa` exposes **SHA-256** and
+  **ECDSA P-256** (sign/verify, DER ↔ PSA `r‖s`) backed by ESP-IDF PSA Crypto.
 - The provider is registered with `OSSL_PROVIDER_add_builtin()` and loaded with
   `OSSL_PROVIDER_load()`. No dynamic modules, provider config files, or
   filesystem access are required.
 - Loading the `psa` provider disables OpenSSL's automatic fallback to the
-  default provider. Tests check that the default provider is not activated and
-  that unsupported digests do not silently fall back to it.
+  default provider for digests that only PSA advertises.
 - Validated on ESP-IDF `linux` and on **ESP32-P4 rev v1.0** hardware
-  (`RESULT: PASS (33 tests)`). See `docs/measurements.md`.
-- X.509 parse + in-memory / PPP TLS demos live under `example/`; certificate
-  **signature** verification via PSA (ECDSA) is the next milestone (Phase 3A).
-
-SHA-256 is the only provider algorithm in this slice. It is tested through both
-direct PSA calls and OpenSSL EVP fetches, including one-shot, incremental,
-empty-input, copy, parameter-validation, and negative cases.
+  (`RESULT: PASS (46 tests)`), including `X509_verify` via PSA and negative
+  tamper checks. See `docs/measurements.md`.
+- Examples under `example/` cover UART primer, X.509/TLS memory, and TLS-over-PPP.
 
 ## Build and test
 
@@ -38,7 +33,7 @@ idf.py --preview build
 ./build/smolssl.elf
 ```
 
-Expected result: all 33 tests pass and the process exits with status 0.
+Expected result: all 46 tests pass and the process exits with status 0.
 
 Disabled-SHA-256 negative check (provider must not advertise the digest):
 

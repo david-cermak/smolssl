@@ -10,7 +10,7 @@ the primer).
    - PEM and DER certificate decode from embedded blobs
    - PEM private key decode
    - Key/cert match check
-   - Self-signature verify (`X509_verify`) via the OpenSSL **default** provider
+   - Self-signature verify (`X509_verify`) via the **psa** ECDSA provider
    - TBS digest with `SHA2-256` fetched from the **psa** provider
 
 2. **In-memory TLS handshake** (`libssl` + memory BIO pair)
@@ -25,10 +25,10 @@ the primer).
 | --- | --- |
 | ASN.1 / PEM / DER parse | **PASS** on device |
 | SHA-256 via PSA provider | **PASS** (TBS digest) |
-| ECDSA verify / AEAD / ECDHE | Uses OpenSSL **default** provider (not PSA yet) |
+| ECDSA verify (X.509) | **PASS** via PSA provider (P-256) |
+| AEAD / ECDHE (TLS) | Still OpenSSL **default** provider |
 | In-memory TLS 1.3 handshake | **PASS** with PSRAM (`TLS_AES_256_GCM_SHA384`) |
-| Full network TLS client | Not in this example (`no-sock` OpenSSL build) |
-| PSA-backed signatures / ciphers | Not implemented yet (PLAN Phase 4–5) |
+| Full network TLS client | See `example/tls_ppp` (custom BIO + lwIP) |
 
 **RAM:** without PSRAM, internal heap (~350 KiB) is enough for X.509 but the
 TLS handshake hits `ERR_R_MALLOC_FAILURE`. This example enables hex PSRAM

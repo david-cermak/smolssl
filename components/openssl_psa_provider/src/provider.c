@@ -7,6 +7,8 @@
 #include "psa_provider.h"
 
 extern const OSSL_DISPATCH psa_sha256_functions[];
+extern const OSSL_DISPATCH psa_ec_keymgmt_functions[];
+extern const OSSL_DISPATCH psa_ecdsa_signature_functions[];
 
 static const OSSL_ALGORITHM psa_digests[] = {
 #if defined(PSA_WANT_ALG_SHA_256) && !defined(SMOLSSL_FORCE_NO_SHA256)
@@ -15,6 +17,30 @@ static const OSSL_ALGORITHM psa_digests[] = {
         "provider=psa",
         psa_sha256_functions,
         "PSA-backed SHA-256"
+    },
+#endif
+    { NULL, NULL, NULL, NULL }
+};
+
+static const OSSL_ALGORITHM psa_keymgmt[] = {
+#if defined(PSA_WANT_ALG_ECDSA) && defined(PSA_WANT_ECC_SECP_R1_256)
+    {
+        "EC:id-ecPublicKey:1.2.840.10045.2.1",
+        "provider=psa",
+        psa_ec_keymgmt_functions,
+        "PSA-backed EC P-256 key management"
+    },
+#endif
+    { NULL, NULL, NULL, NULL }
+};
+
+static const OSSL_ALGORITHM psa_signatures[] = {
+#if defined(PSA_WANT_ALG_ECDSA) && defined(PSA_WANT_ECC_SECP_R1_256)
+    {
+        "ECDSA",
+        "provider=psa",
+        psa_ecdsa_signature_functions,
+        "PSA-backed ECDSA (P-256, SHA-256)"
     },
 #endif
     { NULL, NULL, NULL, NULL }
@@ -45,11 +71,11 @@ static int psa_provider_get_params(void *provctx, OSSL_PARAM params[])
         return 0;
 
     p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_VERSION);
-    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "0.1.0"))
+    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "0.2.0"))
         return 0;
 
     p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_BUILDINFO);
-    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "smolssl PSA provider 0.1.0"))
+    if (p != NULL && !OSSL_PARAM_set_utf8_ptr(p, "smolssl PSA provider 0.2.0"))
         return 0;
 
     p = OSSL_PARAM_locate(params, OSSL_PROV_PARAM_STATUS);
@@ -64,17 +90,24 @@ static const OSSL_ALGORITHM *psa_provider_query(void *provctx,
                                                 int *no_store)
 {
     (void)provctx;
-
-    /* The algorithm table is small and stable; allow the core to cache the
-     * per-operation query results. */
     *no_store = 0;
 
-    if (operation_id == OSSL_OP_DIGEST) {
+    switch (operation_id) {
+    case OSSL_OP_DIGEST:
         if (psa_digests[0].algorithm_names == NULL)
             return NULL;
         return psa_digests;
+    case OSSL_OP_KEYMGMT:
+        if (psa_keymgmt[0].algorithm_names == NULL)
+            return NULL;
+        return psa_keymgmt;
+    case OSSL_OP_SIGNATURE:
+        if (psa_signatures[0].algorithm_names == NULL)
+            return NULL;
+        return psa_signatures;
+    default:
+        return NULL;
     }
-    return NULL;
 }
 
 static const OSSL_DISPATCH psa_provider_dispatch[] = {

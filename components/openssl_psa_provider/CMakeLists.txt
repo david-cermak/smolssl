@@ -2,6 +2,10 @@ idf_component_register(
     SRCS
         "src/provider.c"
         "src/digest_sha256.c"
+        "src/psa_ec_key.c"
+        "src/keymgmt_ec.c"
+        "src/ecdsa_sig_codec.c"
+        "src/signature_ecdsa.c"
     INCLUDE_DIRS "include"
     REQUIRES openssl_prebuilt
     PRIV_REQUIRES mbedtls

@@ -1,7 +1,8 @@
 idf_component_register(
-    SRCS "app_main.c"
+    SRCS "app_main.c" "test_ecdsa_psa.c"
     INCLUDE_DIRS "."
     REQUIRES openssl_prebuilt openssl_psa_provider mbedtls
+    EMBED_FILES "${CMAKE_SOURCE_DIR}/example/x509/certs/server.crt.der"
 )
 
 if(SMOLSSL_FORCE_NO_SHA256)

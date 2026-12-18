@@ -1,11 +1,14 @@
 #include "demo_x509.h"
 
 #include <stdio.h>
-#include <string.h>
+#include <string.h> /* memcpy */
 
+#include <openssl/asn1.h>
 #include <openssl/bio.h>
+#include <openssl/core_names.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
+#include <openssl/params.h>
 #include <openssl/pem.h>
 #include <openssl/provider.h>
 #include <openssl/x509.h>
@@ -195,17 +198,60 @@ int demo_x509_run(void)
     ESP_LOGI(TAG, "Private key matches certificate public key");
 
     /*
-     * Signature verify needs ECDSA (or RSA) from the default provider — the
-     * psa provider only exposes SHA-256 in this slice. Digest of the TBS is
-     * still fetched explicitly from psa below.
+     * Prefer PSA-backed ECDSA: import the cert's uncompressed EC point into
+     * the psa KEYMGMT and verify with that EVP_PKEY (signature via PSA).
      */
-    verify_rc = X509_verify(pem_cert, pub);
-    if (verify_rc == 1) {
-        ESP_LOGI(TAG, "X509_verify(self-signed): OK (sig via default provider)");
-    } else {
-        ESP_LOGW(TAG, "X509_verify(self-signed): failed (%d)", verify_rc);
-        log_openssl_errors("X509_verify");
-        failed = 1;
+    {
+        const ASN1_BIT_STRING *pbs = X509_get0_pubkey_bitstr(pem_cert);
+        const unsigned char *data =
+            pbs != NULL ? ASN1_STRING_get0_data(pbs) : NULL;
+        int blen = pbs != NULL ? ASN1_STRING_get_length(pbs) : 0;
+        unsigned char point[65];
+        size_t point_len;
+        EVP_PKEY_CTX *pctx;
+        EVP_PKEY *psa_pub = NULL;
+        OSSL_PARAM params[3];
+        char group[] = "prime256v1";
+
+        if (data == NULL || blen < 33 || blen > (int)sizeof(point)
+            || data[0] != 0x04) {
+            ESP_LOGE(TAG, "certificate public key BIT STRING is not P-256");
+            failed = 1;
+            goto done;
+        }
+        point_len = (size_t)blen;
+        memcpy(point, data, point_len);
+
+        pctx = EVP_PKEY_CTX_new_from_name(NULL, "EC", "provider=psa");
+        if (pctx == NULL || EVP_PKEY_fromdata_init(pctx) != 1) {
+            log_openssl_errors("EVP_PKEY_fromdata_init(psa)");
+            EVP_PKEY_CTX_free(pctx);
+            failed = 1;
+            goto done;
+        }
+        params[0] = OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_GROUP_NAME,
+                                                     group, 0);
+        params[1] = OSSL_PARAM_construct_octet_string(OSSL_PKEY_PARAM_PUB_KEY,
+                                                      point, point_len);
+        params[2] = OSSL_PARAM_construct_end();
+        if (EVP_PKEY_fromdata(pctx, &psa_pub, EVP_PKEY_PUBLIC_KEY, params)
+            != 1) {
+            log_openssl_errors("EVP_PKEY_fromdata(psa pub)");
+            EVP_PKEY_CTX_free(pctx);
+            failed = 1;
+            goto done;
+        }
+        EVP_PKEY_CTX_free(pctx);
+
+        verify_rc = X509_verify(pem_cert, psa_pub);
+        EVP_PKEY_free(psa_pub);
+        if (verify_rc == 1) {
+            ESP_LOGI(TAG, "X509_verify(self-signed): OK (ECDSA via PSA provider)");
+        } else {
+            ESP_LOGW(TAG, "X509_verify(self-signed): failed (%d)", verify_rc);
+            log_openssl_errors("X509_verify(psa)");
+            failed = 1;
+        }
     }
 
     if (digest_tbs_via_psa(pem_cert) != 0) {
